@@ -1,5 +1,7 @@
 # Orçamento Freelancer
 
+**Navegação** · [Funcionalidades nesta branch](#funcionalidades-nesta-branch) · [Instalar e testar](#instalar-e-testar) · [Gerar uma proposta](#gerar-uma-proposta) · [Código e estudo](docs/ENGENHARIA_REVERSA.md)
+
 Ferramenta local em **TypeScript e Node.js 20+** para gerar propostas de serviços com itens, descontos, reserva financeira, parcelas e prazo de validade.
 
 ## Funcionalidades nesta branch
@@ -71,3 +73,9 @@ Ainda não definida.
 O [guia de validação](docs/GUIA_DE_VALIDACAO.md) contém testes de regressão, pontos críticos e critérios para revisar a próxima alteração.
 \nA função utilitária `roundMoneyToCents` recusa valores cuja conversão para centavos ultrapasse a precisão inteira exata do JavaScript; a calculadora básica também valida a estrutura da lista e dos itens antes de iniciar operações monetárias.\n
 Descrições da calculadora básica aceitam até 160 caracteres não vazios e rejeitam controles como tabulação e quebra de linha; o mesmo limite já é aplicado às descrições de itens de propostas completas.
+
+## Código e roteiro de estudo
+
+Como preservaria a soma das parcelas quando o total em centavos não é divisível pela quantidade? O [guia de engenharia reversa](docs/ENGENHARIA_REVERSA.md) reúne o mapa dos módulos e uma pergunta técnica baseada no projeto.
+
+Mantido por [João Junior](https://github.com/juniordev830).
