@@ -79,3 +79,7 @@ Descrições da calculadora básica aceitam até 160 caracteres não vazios e re
 Como preservaria a soma das parcelas quando o total em centavos não é divisível pela quantidade? O [guia de engenharia reversa](docs/ENGENHARIA_REVERSA.md) reúne o mapa dos módulos e uma pergunta técnica baseada no projeto.
 
 Mantido por [João Junior](https://github.com/juniordev830).
+
+## Parcelamento sem juros
+
+A função `calculateInstallments(total, count)`, em [src/calculator.ts](src/calculator.ts), arredonda o total uma vez e devolve entre 1 e 120 parcelas em centavos inteiros. Por exemplo, R$ 100 em três parcelas produz `[3334, 3333, 3333]`: os centavos restantes vão para as primeiras parcelas. Se houver menos centavos que parcelas, algumas serão zero. A função não altera o formato das propostas nem a CLI.
