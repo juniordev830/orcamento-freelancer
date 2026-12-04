@@ -59,3 +59,32 @@ test('ordinary generation writes once and keeps the existing proposal', () => {
   assert.equal(second.status, 1);
   assert.equal(readFileSync(path, 'utf8'), markdown);
 });
+
+test('refuses malformed UTF-8 instead of changing proposal text', () => {
+  const dir = mkdtempSync(join(tmpdir(), 'proposal-check-'));
+  const original = readFileSync(fixture, 'utf8');
+  const split = original.indexOf('Exemplo');
+  assert.notEqual(split, -1);
+  writeFileSync(join(dir, 'entrada.json'), Buffer.concat([
+    Buffer.from(original.slice(0, split)), Buffer.from([0xff]),
+    Buffer.from(original.slice(split)),
+  ]));
+  for (const args of [['--check', 'entrada.json'], ['entrada.json', 'saida.md']]) {
+    const result = run(args, dir);
+    assert.equal(result.status, 1);
+    assert.equal(result.stdout, '');
+    assert.match(result.stderr, /UTF-8 válido/u);
+    assert.deepEqual(readdirSync(dir), ['entrada.json']);
+  }
+});
+
+test('accepts a valid proposal occupying exactly 256000 bytes', () => {
+  const dir = mkdtempSync(join(tmpdir(), 'proposal-check-'));
+  const original = readFileSync(fixture);
+  writeFileSync(join(dir, 'entrada.json'), Buffer.concat([
+    original, Buffer.alloc(256_000 - original.length, 0x20),
+  ]));
+  const result = run(['--check', 'entrada.json'], dir);
+  assert.equal(result.status, 0, result.stderr);
+  assert.match(result.stdout, /^Proposta válida/u);
+});
