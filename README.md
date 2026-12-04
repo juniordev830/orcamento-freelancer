@@ -19,7 +19,7 @@ Na calculadora `calculateBudget`, o desconto é aplicado ao subtotal de horas e 
 ## Instalar e testar
 
 ```bash
-npm install
+npm ci
 npm test
 npm run build
 ```
