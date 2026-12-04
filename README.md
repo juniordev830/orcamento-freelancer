@@ -33,7 +33,10 @@ npm run demo
 npm run build
 node cli/proposal.mjs examples/proposta-exemplo.json
 node cli/proposal.mjs examples/proposta-exemplo.json minha-proposta.md
+node cli/proposal.mjs --check examples/proposta-exemplo.json
 ```
+
+Use `--check` para validar a proposta, inclusive os valores e as etapas de pagamento, sem imprimir ou gravar o Markdown.
 
 Sem um arquivo de saída, o conteúdo Markdown é exibido no terminal. Quando um nome de saída é fornecido, a CLI cria um arquivo novo e **não sobrescreve** um arquivo existente.
 

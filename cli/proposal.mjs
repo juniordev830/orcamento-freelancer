@@ -9,12 +9,14 @@ const HELP = [
   'Gerador de orçamento — Node.js / TypeScript:',
   '  npm run build',
   '  node cli/proposal.mjs CAMINHO-DA-PROPOSTA.json [SAIDA.md]',
+  '  node cli/proposal.mjs --check CAMINHO-DA-PROPOSTA.json',
   '',
   'Sem SAIDA.md, o resultado vai para a saída padrão.',
   'Arquivos de saída existentes nunca são sobrescritos.',
+  '--check valida o JSON e os valores sem gerar Markdown.',
 ].join('\n');
 
-export async function generate(sourceFile, destinationFile) {
+async function readProposal(sourceFile) {
   const info = await stat(sourceFile);
   if (!info.isFile() || info.size > 256_000) {
     throw new RangeError('arquivo de entrada inválido ou maior que 256 KB');
@@ -31,7 +33,11 @@ export async function generate(sourceFile, destinationFile) {
     throw error;
   }
 
-  const proposal = createProposal(input);
+  return createProposal(input);
+}
+
+export async function generate(sourceFile, destinationFile) {
+  const proposal = await readProposal(sourceFile);
   const markdown = proposalMarkdown(proposal);
   if (destinationFile) {
     // wx avoids overwriting an existing proposal by accident.
@@ -48,11 +54,16 @@ export async function generate(sourceFile, destinationFile) {
 
 if (process.argv[1] && import.meta.url === pathToFileURL(resolve(process.argv[1])).href) {
   const args = process.argv.slice(2);
-  if (args.length < 1 || args.length > 2 || args[0] === '--help') {
+  const checkOnly = args[0] === '--check';
+  if (args.length < 1 || args.length > 2 || args[0] === '--help' ||
+      (checkOnly && args.length !== 2)) {
     console.log(HELP);
     if (args[0] !== '--help') process.exitCode = 2;
   } else {
-    generate(args[0], args[1]).catch((error) => {
+    const command = checkOnly
+      ? readProposal(args[1]).then(() => console.log('Proposta válida.'))
+      : generate(args[0], args[1]);
+    command.catch((error) => {
       console.error('Erro: ' + error.message);
       process.exitCode = 1;
     });

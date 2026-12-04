@@ -29,6 +29,7 @@ jobs:
       - run: npm audit --audit-level=high
       - run: npm test
       - run: npm run build
+      - run: node --test test/cli.test.mjs
       - name: Smoke-test proposal CLI
         run: |
           node cli/proposal.mjs examples/proposta-exemplo.json > "$RUNNER_TEMP/proposal.md"
