@@ -1,5 +1,6 @@
 #!/usr/bin/env node
-import { readFile, stat, writeFile } from 'node:fs/promises';
+import { constants } from 'node:fs';
+import { open, writeFile } from 'node:fs/promises';
 import { resolve } from 'node:path';
 import { pathToFileURL } from 'node:url';
 import { createProposal } from '../dist/proposal.js';
@@ -16,23 +17,45 @@ const HELP = [
   '--check valida o JSON e os valores sem gerar Markdown.',
 ].join('\n');
 
+const MAX_INPUT_BYTES = 256_000;
+
 async function readProposal(sourceFile) {
-  const info = await stat(sourceFile);
-  if (!info.isFile() || info.size > 256_000) {
-    throw new RangeError('arquivo de entrada inválido ou maior que 256 KB');
+  const file = await open(sourceFile, constants.O_RDONLY | (constants.O_NONBLOCK ?? 0));
+  const invalidFile = () => new RangeError('arquivo de entrada inválido ou maior que 256 KB');
+  let data;
+  try {
+    const info = await file.stat();
+    if (!info.isFile() || info.size > MAX_INPUT_BYTES) throw invalidFile();
+
+    // Limita a leitura mesmo se o arquivo crescer após a verificação inicial.
+    const buffer = Buffer.alloc(MAX_INPUT_BYTES + 1);
+    let size = 0;
+    while (size < buffer.length) {
+      const { bytesRead } = await file.read(buffer, size, buffer.length - size, size);
+      if (bytesRead === 0) break;
+      size += bytesRead;
+    }
+    if (size > MAX_INPUT_BYTES) throw invalidFile();
+    data = buffer.subarray(0, size);
+  } finally {
+    await file.close();
+  }
+
+  let text;
+  try {
+    text = new TextDecoder('utf-8', { fatal: true }).decode(data);
+  } catch (error) {
+    if (error instanceof TypeError) throw new SyntaxError('a proposta precisa estar em UTF-8 válido');
+    throw error;
   }
 
   let input;
   try {
-    const text = await readFile(sourceFile, 'utf8');
-    input = JSON.parse(text.replace(/^\uFEFF/, ''));
+    input = JSON.parse(text);
   } catch (error) {
-    if (error instanceof SyntaxError) {
-      throw new SyntaxError('a proposta precisa ser um JSON válido');
-    }
+    if (error instanceof SyntaxError) throw new SyntaxError('a proposta precisa ser um JSON válido');
     throw error;
   }
-
   return createProposal(input);
 }
 

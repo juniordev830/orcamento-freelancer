@@ -35,6 +35,7 @@ node cli/proposal.mjs examples/proposta-exemplo.json
 node cli/proposal.mjs examples/proposta-exemplo.json minha-proposta.md
 node cli/proposal.mjs --check examples/proposta-exemplo.json
 ```
+O arquivo de entrada precisa ser JSON em UTF-8 (com ou sem BOM), com até 256.000 bytes.
 
 Use `--check` para validar a proposta, inclusive os valores e as etapas de pagamento, sem imprimir ou gravar o Markdown.
 
