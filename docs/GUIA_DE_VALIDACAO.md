@@ -10,7 +10,7 @@ Calculadora de orçamento em TypeScript; núcleo de domínio sem interface comer
 
 ## Executar verificações
 
-`npm install`, `npm test`, `npm run build`.
+`npm ci`, `npm test`, `npm run build`.
 
 Use ambiente local e dados fictícios. O CI complementa, mas não substitui a inspeção do comportamento e das entradas de fronteira.
 
