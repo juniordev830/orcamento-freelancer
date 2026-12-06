@@ -87,3 +87,10 @@ Mantido por [João Junior](https://github.com/juniordev830).
 ## Parcelamento sem juros
 
 A função `calculateInstallments(total, count)`, em [src/calculator.ts](src/calculator.ts), arredonda o total uma vez e devolve entre 1 e 120 parcelas em centavos inteiros. Por exemplo, R$ 100 em três parcelas produz `[3334, 3333, 3333]`: os centavos restantes vão para as primeiras parcelas. Se houver menos centavos que parcelas, algumas serão zero. A função não altera o formato das propostas nem a CLI.
+
+## Simular parcelas no terminal
+
+Use `node cli/proposal.mjs --parcelas 3 examples/proposta-exemplo.json`
+para ver o total e as parcelas em centavos. A simulação não altera o JSON,
+não grava Markdown e não muda as etapas de pagamento da proposta. Veja a
+[especificação](docs/specs/simulacao-parcelas-cli.md).

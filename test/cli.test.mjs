@@ -88,3 +88,39 @@ test('accepts a valid proposal occupying exactly 256000 bytes', () => {
   assert.equal(result.status, 0, result.stderr);
   assert.match(result.stdout, /^Proposta válida/u);
 });
+
+test('simulates exact installments without changing the proposal', () => {
+  const dir = mkdtempSync(join(tmpdir(), 'proposal-installments-'));
+  const input = JSON.parse(readFileSync(fixture, 'utf8'));
+  Object.assign(input, {
+    lines: [{ description: 'Exemplo', hours: 1, hourlyRate: 100.01 }],
+    discountPct: 0, contingencyPct: 0,
+  });
+  const original = JSON.stringify(input);
+  writeFileSync(join(dir, 'entrada.json'), original);
+  const result = run(['--parcelas', '3', 'entrada.json'], dir);
+  assert.equal(result.status, 0, result.stderr);
+  assert.deepEqual(JSON.parse(result.stdout), { totalCentavos: 10001, parcelasCentavos: [3334, 3334, 3333] });
+  assert.deepEqual(readdirSync(dir), ['entrada.json']);
+  assert.equal(readFileSync(join(dir, 'entrada.json'), 'utf8'), original);
+});
+
+test('declines non-integer or out-of-range installment counts', () => {
+  const dir = mkdtempSync(join(tmpdir(), 'proposal-installments-'));
+  for (const count of ['0', '121', '3.5', '1e2', '-1']) {
+    const result = run(['--parcelas', count, fixture], dir);
+    assert.equal(result.status, 1, count);
+    assert.match(result.stderr, /1 a 120/u);
+    assert.equal(result.stdout, '');
+  }
+  assert.deepEqual(readdirSync(dir), []);
+});
+
+test('only returns an installment simulation for a valid proposal', () => {
+  const dir = mkdtempSync(join(tmpdir(), 'proposal-installments-'));
+  writeFileSync(join(dir, 'entrada.json'), '{}');
+  const result = run(['--parcelas', '3', 'entrada.json'], dir);
+  assert.equal(result.status, 1);
+  assert.match(result.stderr, /proposal id/u);
+  assert.equal(result.stdout, '');
+});

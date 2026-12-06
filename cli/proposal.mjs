@@ -3,6 +3,7 @@ import { constants } from 'node:fs';
 import { open, writeFile } from 'node:fs/promises';
 import { resolve } from 'node:path';
 import { pathToFileURL } from 'node:url';
+import { calculateInstallments } from '../dist/calculator.js';
 import { createProposal } from '../dist/proposal.js';
 import { proposalMarkdown } from '../dist/formatter.js';
 
@@ -11,6 +12,7 @@ const HELP = [
   '  npm run build',
   '  node cli/proposal.mjs CAMINHO-DA-PROPOSTA.json [SAIDA.md]',
   '  node cli/proposal.mjs --check CAMINHO-DA-PROPOSTA.json',
+  '  node cli/proposal.mjs --parcelas N CAMINHO-DA-PROPOSTA.json',
   '',
   'Sem SAIDA.md, o resultado vai para a saída padrão.',
   'Arquivos de saída existentes nunca são sobrescritos.',
@@ -75,10 +77,26 @@ export async function generate(sourceFile, destinationFile) {
   return { id: proposal.id, totalCents: proposal.totalCents };
 }
 
+function reportError(error) {
+  console.error('Erro: ' + error.message);
+  process.exitCode = 1;
+}
+
 if (process.argv[1] && import.meta.url === pathToFileURL(resolve(process.argv[1])).href) {
   const args = process.argv.slice(2);
   const checkOnly = args[0] === '--check';
-  if (args.length < 1 || args.length > 2 || args[0] === '--help' ||
+  if (args[0] === '--parcelas' && args.length === 3) {
+    (async () => {
+      if (!/^(?:[1-9]\d{0,2})$/.test(args[1]) || Number(args[1]) > 120) {
+        throw new RangeError('informe um número inteiro de 1 a 120 para as parcelas');
+      }
+      const proposal = await readProposal(args[2]);
+      const totalCentavos = proposal.totalCents;
+      // The proposal's bounded cent values round-trip through reais exactly to cents.
+      const parcelasCentavos = calculateInstallments(totalCentavos / 100, Number(args[1]));
+      console.log(JSON.stringify({ totalCentavos, parcelasCentavos }, null, 2));
+    })().catch(reportError);
+  } else if (args[0] === '--parcelas' || args.length < 1 || args.length > 2 || args[0] === '--help' ||
       (checkOnly && args.length !== 2)) {
     console.log(HELP);
     if (args[0] !== '--help') process.exitCode = 2;
@@ -86,9 +104,6 @@ if (process.argv[1] && import.meta.url === pathToFileURL(resolve(process.argv[1]
     const command = checkOnly
       ? readProposal(args[1]).then(() => console.log('Proposta válida.'))
       : generate(args[0], args[1]);
-    command.catch((error) => {
-      console.error('Erro: ' + error.message);
-      process.exitCode = 1;
-    });
+    command.catch(reportError);
   }
 }
