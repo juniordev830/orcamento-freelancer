@@ -152,3 +152,14 @@ test('zero discount and contingency still yield a well-defined proposal', () => 
   assert.equal(proposal.totalCents, 0);
   assert.equal(proposal.stages[0].amountCents, 0);
 });
+
+test('rejects gaps in the budget item and payment stage arrays', () => {
+  const lines = new Array<ProposalInput['lines'][number]>(2);
+  lines[1] = demo.lines[1];
+  assert.throws(() => createProposal({ ...demo, lines }), /budget item/u);
+  const onlyGap = new Array<ProposalInput['lines'][number]>(1);
+  assert.throws(() => createProposal({ ...demo, lines: onlyGap }), /budget item/u);
+  const stages = [{ title: 'Entrega', percentage: 100 }];
+  stages.length = 2;
+  assert.throws(() => createPaymentPlan(100, stages), /invalid payment stage/u);
+});

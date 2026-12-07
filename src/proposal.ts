@@ -123,7 +123,8 @@ export function createPaymentPlan(totalCents: number, stages: PaymentStageInput[
   if (!Array.isArray(stages) || stages.length < 1 || stages.length > 10) {
     throw new RangeError('choose between 1 and 10 payment stages');
   }
-  const cleaned = stages.map((stage) => {
+  // Array.from validates missing slots instead of silently skipping them.
+  const cleaned = Array.from(stages, (stage) => {
     if (!stage || typeof stage !== 'object') throw new RangeError('invalid payment stage');
     return {
       title: requireName(stage.title, 'payment stage title', 80),
@@ -169,7 +170,7 @@ export function createProposal(input: ProposalInput): Proposal {
   const discountBP = percentageToBasisPoints(input.discountPct ?? 0, 'discountPct');
   const contingencyBP = percentageToBasisPoints(input.contingencyPct ?? 0, 'contingencyPct');
 
-  const items: ProposalItem[] = input.lines.map((line) => {
+  const items: ProposalItem[] = Array.from(input.lines, (line) => {
     if (!line || typeof line !== 'object') throw new RangeError('budget item must be an object');
     const description = requireName(line.description, 'budget item description', 160);
     if (!Number.isFinite(line.hours) || line.hours < 0 || line.hours > 100_000 ||
