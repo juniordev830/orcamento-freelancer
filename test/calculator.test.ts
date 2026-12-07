@@ -66,3 +66,9 @@ test('rejects control characters or overly long item descriptions', () => {
   assert.throws(() => calculateBudget([{ ...line, description: 'A'.repeat(161) }]), RangeError);
   assert.equal(calculateBudget([{ ...line, description: 'A'.repeat(160) }]), 100);
 });
+
+test('rejects an array with a missing item instead of pricing an empty budget', () => {
+  const lines = new Array<{ description: string; hours: number; hourlyRate: number }>(1);
+  assert.throws(() => calculateBudget(lines), /invalid budget line/u);
+  assert.equal(calculateBudget([]), 0);
+});

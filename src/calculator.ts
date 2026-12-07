@@ -58,7 +58,8 @@ export function calculateBudget(lines: BudgetLine[], discountPct = 0): number {
   if (!Number.isFinite(discountPct) || discountPct < 0 || discountPct > 100) {
     throw new RangeError('discountPct must be between 0 and 100');
   }
-  const subtotal = lines.reduce<Decimal>((total, line) => {
+  let subtotal: Decimal = { coefficient: 0n, scale: 0 };
+  for (const line of lines) {
     if (!line || typeof line.description !== 'string' || !line.description.trim() ||
         line.description.trim().length > 160 ||
         [...line.description].some((character) =>
@@ -70,8 +71,8 @@ export function calculateBudget(lines: BudgetLine[], discountPct = 0): number {
       throw new RangeError('invalid budget line');
     }
     const labor = multiply(toDecimal(line.hours), toDecimal(line.hourlyRate));
-    return add(total, add(labor, toDecimal(line.expenses ?? 0)));
-  }, { coefficient: 0n, scale: 0 });
+    subtotal = add(subtotal, add(labor, toDecimal(line.expenses ?? 0)));
+  }
 
   const discount = toDecimal(discountPct);
   const discountFraction = { coefficient: -discount.coefficient, scale: discount.scale + 2 };
