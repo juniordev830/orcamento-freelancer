@@ -12,11 +12,13 @@ const HELP = [
   '  npm run build',
   '  node cli/proposal.mjs CAMINHO-DA-PROPOSTA.json [SAIDA.md]',
   '  node cli/proposal.mjs --check CAMINHO-DA-PROPOSTA.json',
+  '  node cli/proposal.mjs --resumo-json CAMINHO-DA-PROPOSTA.json',
   '  node cli/proposal.mjs --parcelas N CAMINHO-DA-PROPOSTA.json',
   '',
   'Sem SAIDA.md, o resultado vai para a saída padrão.',
   'Arquivos de saída existentes nunca são sobrescritos.',
   '--check valida o JSON e os valores sem gerar Markdown.',
+  '--resumo-json imprime somente os totais em centavos.',
 ].join('\n');
 
 const MAX_INPUT_BYTES = 256_000;
@@ -85,6 +87,7 @@ function reportError(error) {
 if (process.argv[1] && import.meta.url === pathToFileURL(resolve(process.argv[1])).href) {
   const args = process.argv.slice(2);
   const checkOnly = args[0] === '--check';
+  const summaryOnly = args[0] === '--resumo-json';
   if (args[0] === '--parcelas' && args.length === 3) {
     (async () => {
       if (!/^(?:[1-9]\d{0,2})$/.test(args[1]) || Number(args[1]) > 120) {
@@ -97,11 +100,18 @@ if (process.argv[1] && import.meta.url === pathToFileURL(resolve(process.argv[1]
       console.log(JSON.stringify({ totalCentavos, parcelasCentavos }, null, 2));
     })().catch(reportError);
   } else if (args[0] === '--parcelas' || args.length < 1 || args.length > 2 || args[0] === '--help' ||
-      (checkOnly && args.length !== 2)) {
+      ((checkOnly || summaryOnly) && args.length !== 2)) {
     console.log(HELP);
     if (args[0] !== '--help') process.exitCode = 2;
   } else {
-    const command = checkOnly
+    const command = summaryOnly
+      ? readProposal(args[1]).then((proposal) => console.log(JSON.stringify({
+        subtotalCentavos: proposal.subtotalCents,
+        descontoCentavos: proposal.discountCents,
+        reservaCentavos: proposal.contingencyCents,
+        totalCentavos: proposal.totalCents,
+      }, null, 2)))
+      : checkOnly
       ? readProposal(args[1]).then(() => console.log('Proposta válida.'))
       : generate(args[0], args[1]);
     command.catch(reportError);
