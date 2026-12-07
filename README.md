@@ -94,3 +94,10 @@ Use `node cli/proposal.mjs --parcelas 3 examples/proposta-exemplo.json`
 para ver o total e as parcelas em centavos. A simulação não altera o JSON,
 não grava Markdown e não muda as etapas de pagamento da proposta. Veja a
 [especificação](docs/specs/simulacao-parcelas-cli.md).
+
+## Consultar o resumo em JSON
+
+Use `node cli/proposal.mjs --resumo-json examples/proposta-exemplo.json` para
+obter o subtotal, o desconto, a reserva e o total em centavos inteiros.
+O comando valida a proposta, imprime apenas esses quatro valores na saída
+padrão e não grava arquivos nem inclui nomes de clientes ou observações.

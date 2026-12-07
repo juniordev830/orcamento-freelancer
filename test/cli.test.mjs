@@ -124,3 +124,43 @@ test('only returns an installment simulation for a valid proposal', () => {
   assert.match(result.stderr, /proposal id/u);
   assert.equal(result.stdout, '');
 });
+
+test('reports only reconciled cent totals as JSON without changing the proposal', () => {
+  const dir = mkdtempSync(join(tmpdir(), 'proposal-summary-'));
+  const input = JSON.parse(readFileSync(fixture, 'utf8'));
+  Object.assign(input, {
+    lines: [
+      { description: 'Primeiro item', hours: 1, hourlyRate: 10.005 },
+      { description: 'Segundo item', hours: 0, hourlyRate: 0, expenses: 0.005 },
+    ],
+    discountPct: 12.5, contingencyPct: 2.5,
+  });
+  const original = JSON.stringify(input);
+  writeFileSync(join(dir, 'entrada.json'), original);
+  const result = run(['--resumo-json', 'entrada.json'], dir);
+  assert.equal(result.status, 0, result.stderr);
+  assert.equal(result.stderr, '');
+  assert.deepEqual(JSON.parse(result.stdout), {
+    subtotalCentavos: 1002, descontoCentavos: 125, reservaCentavos: 22, totalCentavos: 899,
+  });
+  const sim = run(['--parcelas', '3', 'entrada.json'], dir);
+  assert.equal(sim.status, 0, sim.stderr);
+  assert.deepEqual(JSON.parse(sim.stdout), { totalCentavos: 899, parcelasCentavos: [300, 300, 299] });
+  assert.deepEqual(readdirSync(dir), ['entrada.json']);
+  assert.equal(readFileSync(join(dir, 'entrada.json'), 'utf8'), original);
+});
+
+test('rejects invalid input and extra arguments in JSON summary mode', () => {
+  const dir = mkdtempSync(join(tmpdir(), 'proposal-summary-'));
+  writeFileSync(join(dir, 'entrada.json'), '{}');
+  const invalid = run(['--resumo-json', 'entrada.json'], dir);
+  assert.equal(invalid.status, 1);
+  assert.match(invalid.stderr, /proposal id/u);
+  assert.equal(invalid.stdout, '');
+  for (const args of [['--resumo-json'], ['--resumo-json', fixture, 'saida.json']]) {
+    const result = run(args, dir);
+    assert.equal(result.status, 2);
+    assert.match(result.stdout, /--resumo-json/);
+  }
+  assert.deepEqual(readdirSync(dir), ['entrada.json']);
+});
