@@ -101,3 +101,13 @@ Use `node cli/proposal.mjs --resumo-json examples/proposta-exemplo.json` para
 obter o subtotal, o desconto, a reserva e o total em centavos inteiros.
 O comando valida a proposta, imprime apenas esses quatro valores na saída
 padrão e não grava arquivos nem inclui nomes de clientes ou observações.
+
+## Consultar a validade de uma proposta
+
+Use `node cli/proposal.mjs --validade 2026-12-01 examples/proposta-exemplo.json`
+para consultar a situação em uma data explícita (AAAA-MM-DD). A saída JSON
+inclui somente a data consultada, a emissão, o vencimento e a situação:
+`nao-emitida` antes da emissão, `valida` da emissão ao vencimento (inclusive)
+ou `vencida` depois. Todas as situações retornam código de saída 0; dados
+inválidos são tratados como erro. O comando não inclui informações do cliente
+e não grava arquivos.

@@ -4,7 +4,7 @@ import { open, writeFile } from 'node:fs/promises';
 import { resolve } from 'node:path';
 import { pathToFileURL } from 'node:url';
 import { calculateInstallments } from '../dist/calculator.js';
-import { createProposal } from '../dist/proposal.js';
+import { createProposal, isProposalExpired } from '../dist/proposal.js';
 import { proposalMarkdown } from '../dist/formatter.js';
 
 const HELP = [
@@ -13,12 +13,14 @@ const HELP = [
   '  node cli/proposal.mjs CAMINHO-DA-PROPOSTA.json [SAIDA.md]',
   '  node cli/proposal.mjs --check CAMINHO-DA-PROPOSTA.json',
   '  node cli/proposal.mjs --resumo-json CAMINHO-DA-PROPOSTA.json',
+  '  node cli/proposal.mjs --validade AAAA-MM-DD CAMINHO-DA-PROPOSTA.json',
   '  node cli/proposal.mjs --parcelas N CAMINHO-DA-PROPOSTA.json',
   '',
   'Sem SAIDA.md, o resultado vai para a saída padrão.',
   'Arquivos de saída existentes nunca são sobrescritos.',
   '--check valida o JSON e os valores sem gerar Markdown.',
   '--resumo-json imprime somente os totais em centavos.',
+  '--validade informa a situação da proposta na data fornecida, em JSON.',
 ].join('\n');
 
 const MAX_INPUT_BYTES = 256_000;
@@ -99,7 +101,20 @@ if (process.argv[1] && import.meta.url === pathToFileURL(resolve(process.argv[1]
       const parcelasCentavos = calculateInstallments(totalCentavos / 100, Number(args[1]));
       console.log(JSON.stringify({ totalCentavos, parcelasCentavos }, null, 2));
     })().catch(reportError);
-  } else if (args[0] === '--parcelas' || args.length < 1 || args.length > 2 || args[0] === '--help' ||
+  } else if (args[0] === '--validade' && args.length === 3) {
+    const [, dataConsulta, source] = args;
+    readProposal(source).then((proposal) => {
+      const vencida = isProposalExpired(proposal, dataConsulta);
+      const situacao = vencida ? 'vencida' : dataConsulta < proposal.issuedOn ? 'nao-emitida' : 'valida';
+      console.log(JSON.stringify({
+        dataConsulta,
+        emissao: proposal.issuedOn,
+        vencimento: proposal.expiresOn,
+        situacao,
+      }, null, 2));
+    }).catch(reportError);
+  } else if (args[0] === '--parcelas' || args[0] === '--validade' ||
+      args.length < 1 || args.length > 2 || args[0] === '--help' ||
       ((checkOnly || summaryOnly) && args.length !== 2)) {
     console.log(HELP);
     if (args[0] !== '--help') process.exitCode = 2;
