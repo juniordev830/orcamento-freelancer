@@ -164,3 +164,45 @@ test('rejects invalid input and extra arguments in JSON summary mode', () => {
   }
   assert.deepEqual(readdirSync(dir), ['entrada.json']);
 });
+
+test('reports proposal validity on an explicit calendar date without disclosing the proposal', () => {
+  const dir = mkdtempSync(join(tmpdir(), 'proposal-validity-'));
+  const input = JSON.parse(readFileSync(fixture, 'utf8'));
+  Object.assign(input, { issuedOn: '2028-02-28', validDays: 1 });
+  const original = JSON.stringify(input);
+  writeFileSync(join(dir, 'entrada.json'), original);
+  for (const [dataConsulta, situacao] of [
+    ['2028-02-27', 'nao-emitida'],
+    ['2028-02-28', 'valida'],
+    ['2028-02-29', 'valida'],
+    ['2028-03-01', 'vencida'],
+  ]) {
+    const result = run(['--validade', dataConsulta, 'entrada.json'], dir);
+    assert.equal(result.status, 0, result.stderr || result.stdout);
+    assert.equal(result.stderr, '');
+    assert.deepEqual(JSON.parse(result.stdout), {
+      dataConsulta, emissao: '2028-02-28', vencimento: '2028-02-29', situacao,
+    });
+  }
+  assert.equal(readFileSync(join(dir, 'entrada.json'), 'utf8'), original);
+  assert.deepEqual(readdirSync(dir), ['entrada.json']);
+});
+
+test('validity command rejects impossible dates, invalid proposals and wrong arity', () => {
+  const dir = mkdtempSync(join(tmpdir(), 'proposal-validity-'));
+  writeFileSync(join(dir, 'invalida.json'), '{}');
+  for (const args of [['--validade'], ['--validade', '2028-02-29'], ['--validade', '2028-02-29', fixture, 'saida.json']]) {
+    const result = run(args, dir);
+    assert.equal(result.status, 2);
+    assert.match(result.stdout, /--validade/);
+  }
+  const badDate = run(['--validade', '2027-02-29', fixture], dir);
+  assert.equal(badDate.status, 1);
+  assert.equal(badDate.stdout, '');
+  assert.match(badDate.stderr, /invalid calendar date/);
+  const badInput = run(['--validade', '2028-02-29', 'invalida.json'], dir);
+  assert.equal(badInput.status, 1);
+  assert.equal(badInput.stdout, '');
+  assert.match(badInput.stderr, /proposal id/);
+  assert.deepEqual(readdirSync(dir), ['invalida.json']);
+});
