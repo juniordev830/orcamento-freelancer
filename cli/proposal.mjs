@@ -13,6 +13,7 @@ const HELP = [
   '  node cli/proposal.mjs CAMINHO-DA-PROPOSTA.json [SAIDA.md]',
   '  node cli/proposal.mjs --check CAMINHO-DA-PROPOSTA.json',
   '  node cli/proposal.mjs --resumo-json CAMINHO-DA-PROPOSTA.json',
+  '  node cli/proposal.mjs --etapas-json CAMINHO-DA-PROPOSTA.json',
   '  node cli/proposal.mjs --validade AAAA-MM-DD CAMINHO-DA-PROPOSTA.json',
   '  node cli/proposal.mjs --parcelas N CAMINHO-DA-PROPOSTA.json',
   '',
@@ -20,6 +21,7 @@ const HELP = [
   'Arquivos de saída existentes nunca são sobrescritos.',
   '--check valida o JSON e os valores sem gerar Markdown.',
   '--resumo-json imprime somente os totais em centavos.',
+  '--etapas-json mostra o rateio das etapas da proposta em centavos, sem títulos.',
   '--validade informa a situação da proposta na data fornecida, em JSON.',
 ].join('\n');
 
@@ -90,6 +92,7 @@ if (process.argv[1] && import.meta.url === pathToFileURL(resolve(process.argv[1]
   const args = process.argv.slice(2);
   const checkOnly = args[0] === '--check';
   const summaryOnly = args[0] === '--resumo-json';
+  const stagesOnly = args[0] === '--etapas-json';
   if (args[0] === '--parcelas' && args.length === 3) {
     (async () => {
       if (!/^(?:[1-9]\d{0,2})$/.test(args[1]) || Number(args[1]) > 120) {
@@ -115,7 +118,7 @@ if (process.argv[1] && import.meta.url === pathToFileURL(resolve(process.argv[1]
     }).catch(reportError);
   } else if (args[0] === '--parcelas' || args[0] === '--validade' ||
       args.length < 1 || args.length > 2 || args[0] === '--help' ||
-      ((checkOnly || summaryOnly) && args.length !== 2)) {
+      ((checkOnly || summaryOnly || stagesOnly) && args.length !== 2)) {
     console.log(HELP);
     if (args[0] !== '--help') process.exitCode = 2;
   } else {
@@ -125,6 +128,15 @@ if (process.argv[1] && import.meta.url === pathToFileURL(resolve(process.argv[1]
         descontoCentavos: proposal.discountCents,
         reservaCentavos: proposal.contingencyCents,
         totalCentavos: proposal.totalCents,
+      }, null, 2)))
+      : stagesOnly
+      ? readProposal(args[1]).then((proposal) => console.log(JSON.stringify({
+        totalCentavos: proposal.totalCents,
+        etapas: proposal.stages.map((stage, index) => ({
+          ordem: index + 1,
+          percentual: stage.percentage,
+          valorCentavos: stage.amountCents,
+        })),
       }, null, 2)))
       : checkOnly
       ? readProposal(args[1]).then(() => console.log('Proposta válida.'))

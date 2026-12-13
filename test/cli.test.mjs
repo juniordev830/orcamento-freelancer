@@ -1,6 +1,6 @@
 import assert from 'node:assert/strict';
 import { spawnSync } from 'node:child_process';
-import { mkdtempSync, readFileSync, readdirSync, writeFileSync } from 'node:fs';
+import { mkdtempSync, readFileSync, readdirSync, rmSync, writeFileSync } from 'node:fs';
 import { tmpdir } from 'node:os';
 import { join } from 'node:path';
 import test from 'node:test';
@@ -222,4 +222,59 @@ test('Markdown and JSON agree to the cent near the proposal limit', () => {
   const markdown = run(['entrada.json'], dir);
   assert.equal(markdown.status, 0, markdown.stderr);
   assert.match(markdown.stdout, /\| \*\*Total\*\* \| \*\*R\$\s+999\.999\.999,99\*\* \|/u);
+});
+
+test('exports the actual weighted payment stages without client or stage text', (t) => {
+  const dir = mkdtempSync(join(tmpdir(), 'proposal-stages-'));
+  t.after(() => rmSync(dir, { recursive: true, force: true }));
+  const input = JSON.parse(readFileSync(fixture, 'utf8'));
+  Object.assign(input, {
+    lines: [{ description: 'Serviço fictício', hours: 1, hourlyRate: 100.01 }],
+    discountPct: 0, contingencyPct: 0,
+    paymentStages: [
+      { title: 'Condição interna', percentage: 20.25 },
+      { title: 'Entrega fictícia', percentage: 79.75 },
+    ],
+  });
+  const original = JSON.stringify(input);
+  writeFileSync(join(dir, 'entrada.json'), original);
+  const result = run(['--etapas-json', 'entrada.json'], dir);
+  assert.equal(result.status, 0, result.stderr);
+  assert.equal(result.stderr, '');
+  assert.deepEqual(JSON.parse(result.stdout), {
+    totalCentavos: 10001,
+    etapas: [
+      { ordem: 1, percentual: 20.25, valorCentavos: 2025 },
+      { ordem: 2, percentual: 79.75, valorCentavos: 7976 },
+    ],
+  });
+  assert.deepEqual(readdirSync(dir), ['entrada.json']);
+  assert.equal(readFileSync(join(dir, 'entrada.json'), 'utf8'), original);
+
+  delete input.paymentStages;
+  writeFileSync(join(dir, 'entrada.json'), JSON.stringify(input));
+  const defaults = run(['--etapas-json', 'entrada.json'], dir);
+  assert.equal(defaults.status, 0, defaults.stderr);
+  assert.deepEqual(JSON.parse(defaults.stdout).etapas, [
+    { ordem: 1, percentual: 50, valorCentavos: 5001 },
+    { ordem: 2, percentual: 50, valorCentavos: 5000 },
+  ]);
+});
+
+test('refuses invalid payment plans and extra arguments in stages mode', (t) => {
+  const dir = mkdtempSync(join(tmpdir(), 'proposal-stages-'));
+  t.after(() => rmSync(dir, { recursive: true, force: true }));
+  const input = JSON.parse(readFileSync(fixture, 'utf8'));
+  input.paymentStages = [{ title: 'Fictícia', percentage: 99 }];
+  writeFileSync(join(dir, 'entrada.json'), JSON.stringify(input));
+  const result = run(['--etapas-json', 'entrada.json'], dir);
+  assert.equal(result.status, 1);
+  assert.equal(result.stdout, '');
+  assert.match(result.stderr, /percentages must add up to 100/u);
+  for (const args of [['--etapas-json'], ['--etapas-json', fixture, 'saida.json']]) {
+    const usage = run(args, dir);
+    assert.equal(usage.status, 2);
+    assert.match(usage.stdout, /--etapas-json/u);
+  }
+  assert.deepEqual(readdirSync(dir), ['entrada.json']);
 });
