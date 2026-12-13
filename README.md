@@ -111,3 +111,14 @@ inclui somente a data consultada, a emissão, o vencimento e a situação:
 ou `vencida` depois. Todas as situações retornam código de saída 0; dados
 inválidos são tratados como erro. O comando não inclui informações do cliente
 e não grava arquivos.
+
+## Conferir o rateio das etapas de pagamento
+
+Use `node cli/proposal.mjs --etapas-json examples/proposta-exemplo.json` para
+consultar o total e as etapas da proposta na ordem original. Cada etapa mostra
+sua posição, o percentual de pagamento e o valor em centavos inteiros; a soma
+dos valores corresponde exatamente ao total.
+
+Ao contrário de `--parcelas`, este comando usa os percentuais da proposta,
+não uma divisão em partes iguais. A saída vai para o terminal, sem gravar
+arquivos nem incluir cliente, título de etapa ou observações.
