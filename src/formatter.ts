@@ -17,7 +17,12 @@ export function moneyBRL(cents: number): string {
   if (!Number.isSafeInteger(cents) || cents < 0) {
     throw new RangeError('monetary amount must be a non-negative integer');
   }
-  return currency.format(cents / 100);
+  // Keep the cent digits exact even when reais cannot represent them as a float.
+  const amount = BigInt(cents);
+  const centDigits = (amount % 100n).toString().padStart(2, '0');
+  return currency.formatToParts(amount / 100n)
+    .map((part) => part.type === 'fraction' ? centDigits : part.value)
+    .join('');
 }
 
 export function markdownText(value: string): string {

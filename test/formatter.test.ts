@@ -82,3 +82,9 @@ test('escapes project-controlled values in rendered table rows', () => {
   assert.match(rendered, /Painel \\\| Portal/);
   assert.match(rendered, /Tela \\\| Relatório/);
 });
+
+test('preserves the last cent across the full safe-integer range', () => {
+  assert.match(moneyBRL(Number.MAX_SAFE_INTEGER), /^R\$\s+90\.071\.992\.547\.409,91$/u);
+  assert.match(moneyBRL(Number.MAX_SAFE_INTEGER - 4), /^R\$\s+90\.071\.992\.547\.409,87$/u);
+  assert.match(moneyBRL(1_000_001), /^R\$\s+10\.000,01$/u);
+});
