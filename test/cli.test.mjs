@@ -206,3 +206,20 @@ test('validity command rejects impossible dates, invalid proposals and wrong ari
   assert.match(badInput.stderr, /proposal id/);
   assert.deepEqual(readdirSync(dir), ['invalida.json']);
 });
+
+test('Markdown and JSON agree to the cent near the proposal limit', () => {
+  const dir = mkdtempSync(join(tmpdir(), 'proposal-centavos-'));
+  const input = JSON.parse(readFileSync(fixture, 'utf8'));
+  input.lines = [{ description: 'Serviço fictício', hours: 1000, hourlyRate: 999999.99, expenses: 9.99 }];
+  input.discountPct = 0;
+  input.contingencyPct = 0;
+  writeFileSync(join(dir, 'entrada.json'), JSON.stringify(input));
+
+  const json = run(['--resumo-json', 'entrada.json'], dir);
+  assert.equal(json.status, 0, json.stderr);
+  assert.equal(JSON.parse(json.stdout).totalCentavos, 99_999_999_999);
+
+  const markdown = run(['entrada.json'], dir);
+  assert.equal(markdown.status, 0, markdown.stderr);
+  assert.match(markdown.stdout, /\| \*\*Total\*\* \| \*\*R\$\s+999\.999\.999,99\*\* \|/u);
+});
