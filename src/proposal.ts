@@ -65,7 +65,8 @@ export function percentageToBasisPoints(value: number, name = 'percentage'): num
     throw new RangeError(name + ' must be between 0 and 100');
   }
   const basisPoints = Math.round(value * 100);
-  if (Math.abs(value * 100 - basisPoints) > 0.000001) {
+  // Compare with the canonical two-decimal number, not the rounded product.
+  if (basisPoints / 100 !== value) {
     throw new RangeError(name + ' must have at most two decimal places');
   }
   return basisPoints;

@@ -31,6 +31,20 @@ test('accepts leap-day dates and rejects impossible calendar dates', () => {
   }
 });
 
+test('rejects extra percentage digits even when almost equal to whole basis points', () => {
+  for (const invalid of [0.000000001, 0.289999999, 10.000000001, 99.999999999]) {
+    assert.throws(() => percentageToBasisPoints(invalid), /at most two decimal places/);
+  }
+  assert.equal(percentageToBasisPoints(0.29), 29);
+  assert.equal(percentageToBasisPoints(57.29), 5729);
+  assert.throws(() => createProposal({ ...demo, discountPct: 10.000000001 }), /discountPct/);
+  assert.throws(() => createProposal({ ...demo, contingencyPct: 0.000000001 }), /contingencyPct/);
+  assert.throws(() => createPaymentPlan(100, [
+    { title: 'Início', percentage: 49.999999999 },
+    { title: 'Entrega', percentage: 50.000000001 },
+  ]), /stage percentage/);
+});
+
 test('enforces precise percentage inputs', () => {
   assert.equal(percentageToBasisPoints(12.34), 1234);
   assert.equal(percentageToBasisPoints(100), 10000);
