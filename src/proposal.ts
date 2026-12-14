@@ -71,8 +71,16 @@ export function percentageToBasisPoints(value: number, name = 'percentage'): num
   return basisPoints;
 }
 
+function requireCompleteUnicode(value: string, name: string): void {
+  // In Unicode mode a valid surrogate pair is one code point, outside this range.
+  if (/[\uD800-\uDFFF]/u.test(value)) {
+    throw new RangeError(name + ' contains incomplete Unicode');
+  }
+}
+
 function requireName(value: unknown, name: string, limit: number): string {
   if (typeof value !== 'string') throw new RangeError(name + ' must be a string');
+  requireCompleteUnicode(value, name);
   // Reject control characters before trimming so leading newlines are not hidden.
   if (/[\u0000-\u001F]/.test(value)) {
     throw new RangeError(name + ' contains control characters');
@@ -166,6 +174,7 @@ export function createProposal(input: ProposalInput): Proposal {
       /[\u0000-\u0008\u007F\u202A-\u202E\u2066-\u2069]/u.test(notes)) {
     throw new RangeError('notes must be text up to 1000 characters');
   }
+  requireCompleteUnicode(notes, 'notes');
 
   const discountBP = percentageToBasisPoints(input.discountPct ?? 0, 'discountPct');
   const contingencyBP = percentageToBasisPoints(input.contingencyPct ?? 0, 'contingencyPct');

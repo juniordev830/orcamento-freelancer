@@ -278,3 +278,35 @@ test('refuses invalid payment plans and extra arguments in stages mode', (t) => 
   }
   assert.deepEqual(readdirSync(dir), ['entrada.json']);
 });
+
+test('rejects lone Unicode surrogates escaped in otherwise valid JSON', () => {
+  const dir = mkdtempSync(join(tmpdir(), 'proposal-unicode-'));
+  const source = join(dir, 'entrada.json');
+  try {
+    const original = JSON.parse(readFileSync(fixture, 'utf8'));
+    const invalid = [
+      { ...original, client: 'Cliente fictício \uD83D' },
+      { ...original, notes: '\uDC00 observação' },
+      { ...original, lines: [{ ...original.lines[0], description: 'Etapa \uD83D' }] },
+      { ...original, paymentStages: [{ title: 'Entrega \uDC00', percentage: 100 }] },
+    ];
+    for (const proposal of invalid) {
+      const json = JSON.stringify(proposal);
+      writeFileSync(source, json);
+      for (const args of [['--check', source], [source, 'saida.md']]) {
+        const result = run(args, dir);
+        assert.equal(result.status, 1);
+        assert.equal(result.stdout, '');
+        assert.match(result.stderr, /incomplete Unicode/u);
+      }
+      assert.deepEqual(readdirSync(dir), ['entrada.json']);
+      assert.equal(readFileSync(source, 'utf8'), json);
+    }
+    writeFileSync(source, JSON.stringify({ ...original, client: 'Cliente fictício 🚀', notes: 'Revisão 📋' }));
+    const generated = run([source, 'saida.md'], dir);
+    assert.equal(generated.status, 0, generated.stderr);
+    assert.match(readFileSync(join(dir, 'saida.md'), 'utf8'), /Cliente fictício 🚀[\s\S]*Revisão 📋/u);
+  } finally {
+    rmSync(dir, { recursive: true, force: true });
+  }
+});
