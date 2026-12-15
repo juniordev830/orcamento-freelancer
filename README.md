@@ -14,7 +14,7 @@ Ferramenta local em **TypeScript e Node.js 20+** para gerar propostas de serviç
 - Exporta a proposta em **Markdown**, com caracteres especiais escapados.
 - Inclui testes automatizados e uma CLI que evita sobrescrever propostas existentes.
 
-Na calculadora `calculateBudget`, o desconto é aplicado ao subtotal de horas e despesas. O arredondamento para centavos ocorre uma vez, no total final, com meio centavo arredondado para cima.
+Na calculadora `calculateBudget`, o desconto é aplicado ao subtotal de horas e despesas. O arredondamento para centavos ocorre uma vez, no total final, com meio centavo arredondado para cima. Para integrar a calculadora a outro sistema sem converter de reais, use `calculateBudgetCents(linhas, desconto)`: devolve um inteiro exato ou rejeita totais acima do limite seguro de inteiros do JavaScript.
 
 ## Instalar e testar
 

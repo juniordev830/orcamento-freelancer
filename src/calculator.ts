@@ -51,7 +51,7 @@ export function roundMoneyToCents(value: number): number {
   return Number(cents);
 }
 
-export function calculateBudget(lines: BudgetLine[], discountPct = 0): number {
+function budgetCents(lines: BudgetLine[], discountPct: number): bigint {
   if (!Array.isArray(lines) || lines.length > 10_000) {
     throw new RangeError('lines must be an array with up to 10000 items');
   }
@@ -77,7 +77,20 @@ export function calculateBudget(lines: BudgetLine[], discountPct = 0): number {
   const discount = toDecimal(discountPct);
   const discountFraction = { coefficient: -discount.coefficient, scale: discount.scale + 2 };
   const multiplier = add({ coefficient: 1n, scale: 0 }, discountFraction);
-  const cents = roundToCents(multiply(subtotal, multiplier));
+  return roundToCents(multiply(subtotal, multiplier));
+}
+
+/** Retorna o total em centavos exatos, sem conversão intermediária para reais. */
+export function calculateBudgetCents(lines: BudgetLine[], discountPct = 0): number {
+  const cents = budgetCents(lines, discountPct);
+  if (cents > BigInt(Number.MAX_SAFE_INTEGER)) {
+    throw new RangeError('budget total exceeds safe integer cents');
+  }
+  return Number(cents);
+}
+
+export function calculateBudget(lines: BudgetLine[], discountPct = 0): number {
+  const cents = budgetCents(lines, discountPct);
   const total = Number(`${cents}e-2`);
   if (!Number.isFinite(total)) throw new RangeError('budget total is not finite');
   return total;
