@@ -19,6 +19,7 @@ const HELP = [
   '',
   'Sem SAIDA.md, o resultado vai para a saída padrão.',
   'Arquivos de saída existentes nunca são sobrescritos.',
+  'Use - no lugar do caminho para ler o JSON da entrada padrão.',
   '--check valida o JSON e os valores sem gerar Markdown.',
   '--resumo-json imprime somente os totais em centavos.',
   '--etapas-json mostra o rateio das etapas da proposta em centavos, sem títulos.',
@@ -27,10 +28,22 @@ const HELP = [
 
 const MAX_INPUT_BYTES = 256_000;
 
-async function readProposal(sourceFile) {
+async function readStdin() {
+  const buffer = Buffer.alloc(MAX_INPUT_BYTES);
+  let size = 0;
+  for await (const chunk of process.stdin) {
+    if (chunk.length > MAX_INPUT_BYTES - size) {
+      throw new RangeError('entrada padrão maior que 256 KB');
+    }
+    chunk.copy(buffer, size);
+    size += chunk.length;
+  }
+  return buffer.subarray(0, size);
+}
+
+async function readProposalFile(sourceFile) {
   const file = await open(sourceFile, constants.O_RDONLY | (constants.O_NONBLOCK ?? 0));
   const invalidFile = () => new RangeError('arquivo de entrada inválido ou maior que 256 KB');
-  let data;
   try {
     const info = await file.stat();
     if (!info.isFile() || info.size > MAX_INPUT_BYTES) throw invalidFile();
@@ -44,11 +57,14 @@ async function readProposal(sourceFile) {
       size += bytesRead;
     }
     if (size > MAX_INPUT_BYTES) throw invalidFile();
-    data = buffer.subarray(0, size);
+    return buffer.subarray(0, size);
   } finally {
     await file.close();
   }
+}
 
+async function readProposal(sourceFile) {
+  const data = await (sourceFile === '-' ? readStdin() : readProposalFile(sourceFile));
   let text;
   try {
     text = new TextDecoder('utf-8', { fatal: true }).decode(data);
