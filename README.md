@@ -22,6 +22,7 @@ Na calculadora `calculateBudget`, o desconto é aplicado ao subtotal de horas e 
 npm ci
 npm test
 npm run build
+node --test test/cli.test.mjs
 ```
 
 ## Gerar uma proposta
@@ -40,6 +41,7 @@ Use `-` no lugar do caminho para ler o JSON da entrada padrão, por exemplo:
 `cat examples/proposta-exemplo.json | node cli/proposal.mjs --check -`.
 O mesmo limite e as mesmas validações valem para o arquivo e a entrada padrão.
 Para abrir um arquivo literalmente chamado `-`, informe `./-`.
+Se o nome do arquivo começar com `--`, use um caminho como `./--proposta.json` para não confundi-lo com uma opção.
 Textos com caracteres Unicode incompletos são recusados, inclusive quando escritos como escapes JSON. Acentos e emojis válidos são preservados no Markdown.
 
 Use `--check` para validar a proposta, inclusive os valores e as etapas de pagamento, sem imprimir ou gravar o Markdown.
@@ -80,7 +82,7 @@ Ainda não definida.
 ## Documentação para manutenção
 
 O [guia de validação](docs/GUIA_DE_VALIDACAO.md) contém testes de regressão, pontos críticos e critérios para revisar a próxima alteração.
-\nA função utilitária `roundMoneyToCents` recusa valores cuja conversão para centavos ultrapasse a precisão inteira exata do JavaScript; a calculadora básica também valida a estrutura da lista e dos itens antes de iniciar operações monetárias.\n
+A função utilitária `roundMoneyToCents` recusa valores cuja conversão para centavos ultrapasse a precisão inteira exata do JavaScript; a calculadora básica também valida a estrutura da lista e dos itens antes de iniciar operações monetárias.
 Descrições da calculadora básica aceitam até 160 caracteres não vazios e rejeitam controles como tabulação e quebra de linha; o mesmo limite já é aplicado às descrições de itens de propostas completas.
 
 ## Código e roteiro de estudo

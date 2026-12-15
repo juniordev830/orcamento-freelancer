@@ -338,3 +338,20 @@ test('reads piped proposals with the same output and byte limit as files', () =>
     rmSync(cwd, { recursive: true, force: true });
   }
 });
+
+test('rejects an unknown option even if it matches an existing proposal filename', () => {
+  const dir = mkdtempSync(join(tmpdir(), 'proposal-unknown-option-'));
+  try {
+    writeFileSync(join(dir, '--resumo-jsno'), readFileSync(fixture));
+    const typo = run(['--resumo-jsno', 'saida.md'], dir);
+    assert.equal(typo.status, 2);
+    assert.equal(typo.stdout, '');
+    assert.match(typo.stderr, /Opção desconhecida/u);
+    assert.deepEqual(readdirSync(dir), ['--resumo-jsno']);
+    const explicit = run(['./--resumo-jsno', 'saida.md'], dir);
+    assert.equal(explicit.status, 0, explicit.stderr);
+    assert.match(readFileSync(join(dir, 'saida.md'), 'utf8'), /Proposta de Serviços/u);
+  } finally {
+    rmSync(dir, { recursive: true, force: true });
+  }
+});
