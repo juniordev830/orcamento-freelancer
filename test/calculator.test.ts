@@ -1,6 +1,6 @@
 import assert from 'node:assert/strict';
 import test from 'node:test';
-import { calculateBudget, roundMoneyToCents } from '../src/calculator.js';
+import { calculateBudget, calculateBudgetCents, roundMoneyToCents } from '../src/calculator.js';
 
 test('calculates line items and discount', () => {
   assert.equal(calculateBudget([
@@ -71,4 +71,12 @@ test('rejects an array with a missing item instead of pricing an empty budget', 
   const lines = new Array<{ description: string; hours: number; hourlyRate: number }>(1);
   assert.throws(() => calculateBudget(lines), /invalid budget line/u);
   assert.equal(calculateBudget([]), 0);
+});
+
+test('exposes exact integer cents without a conversion to reais', () => {
+  assert.equal(calculateBudgetCents([{ description: 'Dev', hours: 1, hourlyRate: 10.075 }]), 1008);
+  const atLimit = [{ description: 'Dev', hours: 1, hourlyRate: 90071992547409.9, expenses: 0.01 }];
+  assert.equal(calculateBudgetCents(atLimit), Number.MAX_SAFE_INTEGER);
+  assert.throws(() => calculateBudgetCents([{ ...atLimit[0], expenses: 0.02 }]), /safe integer cents/);
+  assert.equal(calculateBudgetCents(atLimit, 100), 0);
 });
