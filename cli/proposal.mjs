@@ -109,7 +109,12 @@ if (process.argv[1] && import.meta.url === pathToFileURL(resolve(process.argv[1]
   const checkOnly = args[0] === '--check';
   const summaryOnly = args[0] === '--resumo-json';
   const stagesOnly = args[0] === '--etapas-json';
-  if (args[0] === '--parcelas' && args.length === 3) {
+  const knownOption = checkOnly || summaryOnly || stagesOnly ||
+    ['--parcelas', '--validade', '--help'].includes(args[0]);
+  if (args[0]?.startsWith('--') && !knownOption) {
+    console.error('Opção desconhecida. Use --help para consultar os comandos.');
+    process.exitCode = 2;
+  } else if (args[0] === '--parcelas' && args.length === 3) {
     (async () => {
       if (!/^(?:[1-9]\d{0,2})$/.test(args[1]) || Number(args[1]) > 120) {
         throw new RangeError('informe um número inteiro de 1 a 120 para as parcelas');
