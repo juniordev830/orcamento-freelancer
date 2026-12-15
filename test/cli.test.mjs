@@ -310,3 +310,31 @@ test('rejects lone Unicode surrogates escaped in otherwise valid JSON', () => {
     rmSync(dir, { recursive: true, force: true });
   }
 });
+
+test('reads piped proposals with the same output and byte limit as files', () => {
+  const cwd = mkdtempSync(join(tmpdir(), 'proposal-stdin-'));
+  const original = readFileSync(fixture);
+  const pipe = (args, input) => spawnSync(process.execPath, [cli, ...args],
+    { cwd, input, encoding: 'utf8', timeout: 5000 });
+  try {
+    for (const command of [[], ['--check'], ['--resumo-json'], ['--validade', '2026-12-01']]) {
+      const expected = run([...command, fixture], cwd);
+      const received = pipe([...command, '-'], original);
+      assert.equal(expected.status, 0, expected.stderr);
+      assert.equal(received.status, 0, received.stderr);
+      assert.equal(received.stdout, expected.stdout);
+    }
+    const exact = Buffer.concat([original, Buffer.alloc(256_000 - original.length, 32)]);
+    assert.equal(pipe(['--check', '-'], exact).status, 0);
+    const tooLarge = pipe(['--check', '-'], Buffer.concat([exact, Buffer.from(' ')]));
+    assert.equal(tooLarge.status, 1, tooLarge.stderr);
+    assert.equal(tooLarge.stdout, '');
+    assert.match(tooLarge.stderr, /256 KB/u);
+    const brokenUtf8 = pipe(['-', 'saida.md'], Buffer.from([0xff]));
+    assert.equal(brokenUtf8.status, 1);
+    assert.match(brokenUtf8.stderr, /UTF-8 válido/u);
+    assert.deepEqual(readdirSync(cwd), []);
+  } finally {
+    rmSync(cwd, { recursive: true, force: true });
+  }
+});

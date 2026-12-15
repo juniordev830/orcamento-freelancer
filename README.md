@@ -36,6 +36,10 @@ node cli/proposal.mjs examples/proposta-exemplo.json minha-proposta.md
 node cli/proposal.mjs --check examples/proposta-exemplo.json
 ```
 O arquivo de entrada precisa ser JSON em UTF-8 (com ou sem BOM), com até 256.000 bytes.
+Use `-` no lugar do caminho para ler o JSON da entrada padrão, por exemplo:
+`cat examples/proposta-exemplo.json | node cli/proposal.mjs --check -`.
+O mesmo limite e as mesmas validações valem para o arquivo e a entrada padrão.
+Para abrir um arquivo literalmente chamado `-`, informe `./-`.
 Textos com caracteres Unicode incompletos são recusados, inclusive quando escritos como escapes JSON. Acentos e emojis válidos são preservados no Markdown.
 
 Use `--check` para validar a proposta, inclusive os valores e as etapas de pagamento, sem imprimir ou gravar o Markdown.
