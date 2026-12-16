@@ -189,8 +189,11 @@ export function createProposal(input: ProposalInput): Proposal {
         (line.expenses ?? 0) > 1_000_000) {
       throw new RangeError('invalid hours, hourly rate or expenses');
     }
-    const totalCents = toCents(calculateBudget([{ ...line, description }]));
-    return { ...line, description, totalCents };
+    // Proposal items are serializable output: keep only the declared budget fields.
+    const item = { description, hours: line.hours, hourlyRate: line.hourlyRate,
+      ...(line.expenses === undefined ? {} : { expenses: line.expenses }) };
+    const totalCents = toCents(calculateBudget([item]));
+    return { ...item, totalCents };
   });
   const subtotalCents = items.reduce((sum, item) => sum + item.totalCents, 0);
   if (subtotalCents > MAX_MONEY_CENTS) throw new RangeError('budget subtotal too large');

@@ -177,3 +177,13 @@ test('rejects gaps in the budget item and payment stage arrays', () => {
   stages.length = 2;
   assert.throws(() => createPaymentPlan(100, stages), /invalid payment stage/u);
 });
+
+test('proposal items do not carry private or unknown input metadata into serialization', () => {
+  const line = { description: ' Revisão ', hours: 2, hourlyRate: 40, expenses: 5,
+    internalNote: 'somente para uso interno', totalCents: 1 };
+  const proposal = createProposal({ ...demo, lines: [line] });
+  assert.deepEqual(JSON.parse(JSON.stringify(proposal)).items, [
+    { description: 'Revisão', hours: 2, hourlyRate: 40, expenses: 5, totalCents: 8500 },
+  ]);
+  assert.equal(line.internalNote, 'somente para uso interno');
+});
