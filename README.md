@@ -21,20 +21,30 @@ Na calculadora `calculateBudget`, o desconto é aplicado ao subtotal de horas e 
 ```mermaid
 flowchart TD
     subgraph Entrada["Entrada e saída"]
-        CLI["CLI · proposal.mjs"]
+        CLI("Linha de comando<br/>proposal.mjs")
     end
     subgraph Dominio["Domínio da proposta"]
-        P["Proposta · proposal.ts"]
-        C["Cálculo · calculator.ts"]
+        P("Validação da proposta<br/>proposal.ts")
+        C("Cálculo monetário<br/>calculator.ts")
     end
     subgraph Apresentacao["Apresentação"]
-        M["Markdown · formatter.ts"]
+        M("Formatação Markdown<br/>formatter.ts")
     end
     CLI -->|"valida e monta"| P
     P -->|"calcula itens e total"| C
     CLI -->|"confere parcelas"| C
     CLI -->|"formata na exportação"| M
     M -->|"converte valores"| C
+    classDef blue fill:#f0f4ff,stroke:#5975a2,color:#17243b
+    classDef green fill:#effbf4,stroke:#537b66,color:#17243b
+    classDef peach fill:#fff6eb,stroke:#95664c,color:#17243b
+    class CLI blue
+    class P,C green
+    class M peach
+    style Entrada fill:#dce7fa,stroke:#5975a2,color:#17243b,rx:12px,ry:12px
+    style Dominio fill:#dceee5,stroke:#537b66,color:#17243b,rx:12px,ry:12px
+    style Apresentacao fill:#f5e6d9,stroke:#95664c,color:#17243b,rx:12px,ry:12px
+    linkStyle default stroke:#78638E,stroke-width:1.5px
 ```
 
 - **Entrada e saída:** a [CLI](cli/proposal.mjs) lê JSON de arquivo ou da entrada padrão. No modo `--check`, valida sem gerar Markdown; na exportação, escreve no terminal ou cria um arquivo novo.
