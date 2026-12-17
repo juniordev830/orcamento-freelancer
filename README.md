@@ -16,6 +16,31 @@ Ferramenta local em **TypeScript e Node.js 20+** para gerar propostas de serviç
 
 Na calculadora `calculateBudget`, o desconto é aplicado ao subtotal de horas e despesas. O arredondamento para centavos ocorre uma vez, no total final, com meio centavo arredondado para cima. Para integrar a calculadora a outro sistema sem converter de reais, use `calculateBudgetCents(linhas, desconto)`: devolve um inteiro exato ou rejeita totais acima do limite seguro de inteiros do JavaScript.
 
+## Mapa da arquitetura
+
+```mermaid
+flowchart TD
+    subgraph Entrada["Entrada e saída"]
+        CLI["CLI · proposal.mjs"]
+    end
+    subgraph Dominio["Domínio da proposta"]
+        P["Proposta · proposal.ts"]
+        C["Cálculo · calculator.ts"]
+    end
+    subgraph Apresentacao["Apresentação"]
+        M["Markdown · formatter.ts"]
+    end
+    CLI -->|"valida e monta"| P
+    P -->|"calcula itens e total"| C
+    CLI -->|"confere parcelas"| C
+    CLI -->|"formata na exportação"| M
+    M -->|"converte valores"| C
+```
+
+- **Entrada e saída:** a [CLI](cli/proposal.mjs) lê JSON de arquivo ou da entrada padrão. No modo `--check`, valida sem gerar Markdown; na exportação, escreve no terminal ou cria um arquivo novo.
+- **Domínio:** [proposal.ts](src/proposal.ts) valida e monta a proposta; [calculator.ts](src/calculator.ts) centraliza o cálculo monetário e das parcelas.
+- **Apresentação:** [formatter.ts](src/formatter.ts) transforma a proposta em Markdown e reutiliza a conversão monetária da calculadora. Não é responsável por gravar arquivos.
+
 ## Instalar e testar
 
 ```bash
