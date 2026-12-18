@@ -16,25 +16,28 @@ Ferramenta local em **TypeScript e Node.js 20+** para gerar propostas de serviç
 
 Na calculadora `calculateBudget`, o desconto é aplicado ao subtotal de horas e despesas. O arredondamento para centavos ocorre uma vez, no total final, com meio centavo arredondado para cima. Para integrar a calculadora a outro sistema sem converter de reais, use `calculateBudgetCents(linhas, desconto)`: devolve um inteiro exato ou rejeita totais acima do limite seguro de inteiros do JavaScript.
 
+<!-- mapa-arquitetura: referencia-2026-12-17 -->
 ## Mapa da arquitetura
 
 ```mermaid
 flowchart TD
-    subgraph Entrada["Entrada e saída"]
-        CLI("Linha de comando<br/>proposal.mjs")
+    subgraph MAPA["Fluxo do projeto"]
+        subgraph Entrada["Entrada e saída"]
+            CLI("Linha de comando<br/>proposal.mjs")
+        end
+        subgraph Dominio["Domínio da proposta"]
+            P("Validação da proposta<br/>proposal.ts")
+            C("Cálculo monetário<br/>calculator.ts")
+        end
+        subgraph Apresentacao["Apresentação"]
+            M("Formatação Markdown<br/>formatter.ts")
+        end
+        CLI -->|"valida e monta"| P
+        P -->|"calcula itens e total"| C
+        CLI -->|"confere parcelas"| C
+        CLI -->|"formata na exportação"| M
+        M -->|"converte valores"| C
     end
-    subgraph Dominio["Domínio da proposta"]
-        P("Validação da proposta<br/>proposal.ts")
-        C("Cálculo monetário<br/>calculator.ts")
-    end
-    subgraph Apresentacao["Apresentação"]
-        M("Formatação Markdown<br/>formatter.ts")
-    end
-    CLI -->|"valida e monta"| P
-    P -->|"calcula itens e total"| C
-    CLI -->|"confere parcelas"| C
-    CLI -->|"formata na exportação"| M
-    M -->|"converte valores"| C
     classDef blue fill:#f0f4ff,stroke:#5975a2,color:#17243b
     classDef green fill:#effbf4,stroke:#537b66,color:#17243b
     classDef peach fill:#fff6eb,stroke:#95664c,color:#17243b
@@ -44,7 +47,7 @@ flowchart TD
     style Entrada fill:#dce7fa,stroke:#5975a2,color:#17243b,rx:12px,ry:12px
     style Dominio fill:#dceee5,stroke:#537b66,color:#17243b,rx:12px,ry:12px
     style Apresentacao fill:#f5e6d9,stroke:#95664c,color:#17243b,rx:12px,ry:12px
-    linkStyle default stroke:#78638E,stroke-width:1.5px
+    style MAPA fill:#e4e8fb,stroke:#9b8cba,color:#232642
 ```
 
 - **Entrada e saída:** a [CLI](cli/proposal.mjs) lê JSON de arquivo ou da entrada padrão. No modo `--check`, valida sem gerar Markdown; na exportação, escreve no terminal ou cria um arquivo novo.
