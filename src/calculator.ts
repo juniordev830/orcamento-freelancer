@@ -67,7 +67,8 @@ function budgetCents(lines: BudgetLine[], discountPct: number): bigint {
           /[\u007F\u202A-\u202E\u2066-\u2069]/u.test(character)) ||
         !Number.isFinite(line.hours) || line.hours < 0 ||
         !Number.isFinite(line.hourlyRate) || line.hourlyRate < 0 ||
-        !Number.isFinite(line.expenses ?? 0) || (line.expenses ?? 0) < 0) {
+        (line.expenses !== undefined &&
+          (!Number.isFinite(line.expenses) || line.expenses < 0))) {
       throw new RangeError('invalid budget line');
     }
     const labor = multiply(toDecimal(line.hours), toDecimal(line.hourlyRate));

@@ -90,7 +90,7 @@ Para criar sua própria proposta, copie o JSON de exemplo para um arquivo privad
 
 ## Regras financeiras
 
-- Valor de cada item: horas × valor/hora + despesas, com arredondamento para centavos.
+- Valor de cada item: horas × valor/hora + despesas, com arredondamento para centavos. Omita `expenses` quando não houver despesa ou use `0`; se fornecido, o valor deve ser numérico (`null` não é aceito).
 - Na API `createProposal`, os itens retornados contêm somente descrição, horas, valor/hora, despesas (se informadas) e total calculado em centavos. Campos extras, como anotações internas inseridas pelo sistema de origem, não são repassados ao serializar a proposta.
 - Subtotal: soma dos itens arredondados.
 - Desconto: percentual sobre o subtotal.

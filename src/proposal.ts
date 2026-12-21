@@ -185,8 +185,8 @@ export function createProposal(input: ProposalInput): Proposal {
     const description = requireName(line.description, 'budget item description', 160);
     if (!Number.isFinite(line.hours) || line.hours < 0 || line.hours > 100_000 ||
         !Number.isFinite(line.hourlyRate) || line.hourlyRate < 0 || line.hourlyRate > 1_000_000 ||
-        !Number.isFinite(line.expenses ?? 0) || (line.expenses ?? 0) < 0 ||
-        (line.expenses ?? 0) > 1_000_000) {
+        (line.expenses !== undefined &&
+          (!Number.isFinite(line.expenses) || line.expenses < 0 || line.expenses > 1_000_000))) {
       throw new RangeError('invalid hours, hourly rate or expenses');
     }
     // Proposal items are serializable output: keep only the declared budget fields.

@@ -80,3 +80,12 @@ test('exposes exact integer cents without a conversion to reais', () => {
   assert.throws(() => calculateBudgetCents([{ ...atLimit[0], expenses: 0.02 }]), /safe integer cents/);
   assert.equal(calculateBudgetCents(atLimit, 100), 0);
 });
+
+test('expenses may be omitted or zero, but explicit null is not a number', () => {
+  const line = { description: 'Revisão', hours: 1, hourlyRate: 50 };
+  assert.equal(calculateBudgetCents([line]), 5000);
+  assert.equal(calculateBudgetCents([{ ...line, expenses: 0 }]), 5000);
+  assert.throws(() => calculateBudgetCents([
+    { ...line, expenses: null as unknown as number },
+  ]), /invalid budget line/);
+});
