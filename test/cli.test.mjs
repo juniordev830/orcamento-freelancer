@@ -355,3 +355,14 @@ test('rejects an unknown option even if it matches an existing proposal filename
     rmSync(dir, { recursive: true, force: true });
   }
 });
+
+test('refuses explicit null expenses without generating a proposal', () => {
+  const proposal = JSON.parse(readFileSync(fixture, 'utf8'));
+  proposal.lines[0].expenses = null;
+  const result = spawnSync(process.execPath, [cli, '--resumo-json', '-'], {
+    input: JSON.stringify(proposal), encoding: 'utf8', timeout: 10_000,
+  });
+  assert.equal(result.status, 1, result.stderr);
+  assert.equal(result.stdout, '');
+  assert.match(result.stderr, /invalid hours, hourly rate or expenses/u);
+});
