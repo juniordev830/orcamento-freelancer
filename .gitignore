@@ -3,3 +3,5 @@ dist/
 *.local.json
 propostas-privadas/
 *.log
+
+*.tgz
