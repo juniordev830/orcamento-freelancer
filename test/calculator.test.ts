@@ -89,3 +89,11 @@ test('expenses may be omitted or zero, but explicit null is not a number', () =>
     { ...line, expenses: null as unknown as number },
   ]), /invalid budget line/);
 });
+
+test('rejects incomplete Unicode and C1 or bidi controls in descriptions', () => {
+  for (const description of ['Fictício\uD800', 'Fictício\u009b', 'Fictício\u200e', 'Fictício\u061c',
+    'Fictício\u2028Outro']) {
+    assert.throws(() => calculateBudget([{ description, hours: 1, hourlyRate: 10 }]), RangeError);
+  }
+  assert.equal(calculateBudget([{ description: 'Revisão 👩‍💻 العربية', hours: 1, hourlyRate: 10 }]), 10);
+});

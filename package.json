@@ -1,13 +1,14 @@
 {
   "name": "orcamento-freelancer",
-  "version": "0.1.0",
+  "version": "0.1.1",
   "private": true,
   "type": "module",
   "scripts": {
     "build": "tsc",
-    "test": "tsx --test test/*.test.ts",
+    "test": "node --import tsx --test test/*.test.ts",
     "proposal": "node cli/proposal.mjs",
-    "demo": "npm run build && node cli/proposal.mjs examples/proposta-exemplo.json"
+    "demo": "npm run build && node cli/proposal.mjs examples/proposta-exemplo.json",
+    "verify:package": "bash scripts/verify-package.sh"
   },
   "devDependencies": {
     "tsx": "^4.19.2",
@@ -15,5 +16,33 @@
   },
   "engines": {
     "node": ">=20"
-  }
+  },
+  "files": [
+    "cli/proposal.mjs",
+    "dist/calculator.js",
+    "dist/calculator.d.ts",
+    "dist/formatter.js",
+    "dist/formatter.d.ts",
+    "dist/proposal.js",
+    "dist/proposal.d.ts",
+    "dist/text.js",
+    "dist/text.d.ts",
+    "examples/proposta-exemplo.json",
+    "docs/ENGENHARIA_REVERSA.md",
+    "docs/GUIA_DE_VALIDACAO.md",
+    "docs/specs/simulacao-parcelas-cli.md",
+    "src/calculator.ts",
+    "src/formatter.ts",
+    "src/proposal.ts",
+    "src/text.ts",
+    "test/calculator.test.ts",
+    "test/cli.test.mjs",
+    "test/formatter.test.ts",
+    "test/installments.test.ts",
+    "test/precision.test.ts",
+    "test/proposal.test.ts",
+    "tsconfig.json",
+    "CHANGELOG.md",
+    "scripts/verify-package.sh"
+  ]
 }

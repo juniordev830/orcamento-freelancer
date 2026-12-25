@@ -366,3 +366,30 @@ test('refuses explicit null expenses without generating a proposal', () => {
   assert.equal(result.stdout, '');
   assert.match(result.stderr, /invalid hours, hourly rate or expenses/u);
 });
+
+test('rejects invisible controls before exporting and preserves input on error', (t) => {
+  const dir = mkdtempSync(join(tmpdir(), 'proposal-controls-'));
+  t.after(() => rmSync(dir, { recursive: true, force: true }));
+  const original = JSON.parse(readFileSync(fixture, 'utf8'));
+  const input = join(dir, 'entrada.json');
+  for (const invalid of [
+    { ...original, client: 'Empresa fictícia\u202e123' },
+    { ...original, project: 'Projeto fictício\u009b' },
+    { ...original, paymentStages: [{ title: 'Entrega\u200e', percentage: 100 }] },
+    { ...original, notes: 'Observação\u2028Invisível' },
+  ]) {
+    const bytes = JSON.stringify(invalid);
+    writeFileSync(input, bytes);
+    const result = run([input, 'saida.md'], dir);
+    assert.equal(result.status, 1, result.stderr);
+    assert.equal(result.stdout, '');
+    assert.doesNotMatch(result.stderr, /fictícia|fictício|Invisível/u);
+    assert.deepEqual(readdirSync(dir), ['entrada.json']);
+    assert.equal(readFileSync(input, 'utf8'), bytes);
+  }
+  const valid = { ...original, notes: '# Total fictício' };
+  writeFileSync(input, JSON.stringify(valid));
+  const result = run([input, 'saida.md'], dir);
+  assert.equal(result.status, 0, result.stderr);
+  assert.match(readFileSync(join(dir, 'saida.md'), 'utf8'), /## Observações\n\n\\# Total fictício/u);
+});

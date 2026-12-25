@@ -1,3 +1,5 @@
+import { hasIncompleteUnicode, hasUnsafeControls } from './text.js';
+
 export interface BudgetLine {
   description: string;
   hours: number;
@@ -62,9 +64,7 @@ function budgetCents(lines: BudgetLine[], discountPct: number): bigint {
   for (const line of lines) {
     if (!line || typeof line.description !== 'string' || !line.description.trim() ||
         line.description.trim().length > 160 ||
-        [...line.description].some((character) =>
-          character.charCodeAt(0) < 32 ||
-          /[\u007F\u202A-\u202E\u2066-\u2069]/u.test(character)) ||
+        hasIncompleteUnicode(line.description) || hasUnsafeControls(line.description) ||
         !Number.isFinite(line.hours) || line.hours < 0 ||
         !Number.isFinite(line.hourlyRate) || line.hourlyRate < 0 ||
         (line.expenses !== undefined &&

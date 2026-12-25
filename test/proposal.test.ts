@@ -187,3 +187,20 @@ test('proposal items do not carry private or unknown input metadata into seriali
   ]);
   assert.equal(line.internalNote, 'somente para uso interno');
 });
+
+test('rejects direction and terminal controls in all proposal text fields', () => {
+  for (const unsafe of ['Texto\u202e123', 'Texto\u2066ABC', 'Texto\u009b1', 'Texto\u200eABC',
+    'Texto\u061cABC', 'Texto\u2028Outro', 'Texto\u007fABC']) {
+    for (const input of [
+      { ...demo, client: unsafe },
+      { ...demo, project: unsafe },
+      { ...demo, lines: [{ ...demo.lines[0], description: unsafe }] },
+      { ...demo, paymentStages: [{ title: unsafe, percentage: 100 }] },
+      { ...demo, notes: unsafe },
+    ]) assert.throws(() => createProposal(input), RangeError);
+  }
+  const safe = 'Revisão 👩‍💻 — Português — العربية';
+  assert.equal(createProposal({ ...demo, client: safe, notes: safe + '\nNova linha\tOK' }).client, safe);
+  assert.equal(createProposal({ ...demo, notes: safe + '\nNova linha\tOK' }).notes,
+    safe + '\nNova linha\tOK');
+});

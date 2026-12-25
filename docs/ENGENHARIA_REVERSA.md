@@ -6,7 +6,7 @@ Cálculo e geração de propostas comerciais locais. O núcleo converte itens, v
 
 **Tecnologias identificadas** · TypeScript, JavaScript, Node.js.
 
-**Revisão de referência** · `0563daf63009`.
+**Revisão de referência** · versão 0.1.1.
 
 ## Mapa do código
 
@@ -15,7 +15,8 @@ Cálculo e geração de propostas comerciais locais. O núcleo converte itens, v
 | [cli/proposal.mjs](../cli/proposal.mjs) | Implementação | `generate` |
 | [src/calculator.ts](../src/calculator.ts) | Implementação | `BudgetLine`, `Decimal`, `toDecimal`, `add`, `multiply`, `roundToCents`, `roundMoneyToCents`, `calculateBudget` |
 | [src/formatter.ts](../src/formatter.ts) | Implementação | `moneyBRL`, `markdownText`, `proposalMarkdown` |
-| [src/proposal.ts](../src/proposal.ts) | Implementação | `PaymentStageInput`, `ProposalInput`, `ProposalItem`, `PaymentStage`, `Proposal`, `calendarDay`, `percentageToBasisPoints`, `requireName`, `toCents` |
+| [src/proposal.ts](../src/proposal.ts) | Implementação | `PaymentStageInput`, `ProposalInput`, `ProposalItem`, `PaymentStage`, `Proposal`, `calendarDay`, `percentageToBasisPoints`, `requireName`, `createProposal` |
+| [src/text.ts](../src/text.ts) | Validação de texto | `hasIncompleteUnicode`, `hasUnsafeControls` |
 
 ## Configuração e referências
 

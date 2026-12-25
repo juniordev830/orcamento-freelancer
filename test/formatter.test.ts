@@ -66,6 +66,8 @@ test('uses decimal rounding for hourly rates and expenses displayed in Markdown'
   });
   assert.equal(proposal.items[0].totalCents, 314);
   assert.match(proposalMarkdown(proposal), /\| Serviço \| 1 \| R\$\s*1,01 \| R\$\s*2,14 \| R\$\s*3,14 \|/);
+  assert.match(proposalMarkdown(proposal), /usa os valores originais antes do arredondamento/);
+  assert.doesNotMatch(proposalMarkdown(demoProposal()), /usa os valores originais antes do arredondamento/);
 });
 
 test('escapes project-controlled values in rendered table rows', () => {
@@ -87,4 +89,21 @@ test('preserves the last cent across the full safe-integer range', () => {
   assert.match(moneyBRL(Number.MAX_SAFE_INTEGER), /^R\$\s+90\.071\.992\.547\.409,91$/u);
   assert.match(moneyBRL(Number.MAX_SAFE_INTEGER - 4), /^R\$\s+90\.071\.992\.547\.409,87$/u);
   assert.match(moneyBRL(1_000_001), /^R\$\s+10\.000,01$/u);
+});
+
+test('keeps note text from changing Markdown block structure or striking through content', () => {
+  const cases = [
+    ['# Total fictício', '\\# Total fictício'],
+    ['---', '\\---'],
+    ['  - item fictício', '\\- item fictício'],
+    ['1. total fictício', '1\\. total fictício'],
+    ['2) entrega fictícia', '2\\) entrega fictícia'],
+    ['    código fictício', 'código fictício'],
+    ['~~texto~~', '\\~\\~texto\\~\\~'],
+  ];
+  for (const [notes, escaped] of cases) {
+    assert.equal(markdownText(notes), escaped);
+    const result = proposalMarkdown({ ...demoProposal(), notes });
+    assert.ok(result.includes('## Observações\n\n' + escaped + '\n\n---'));
+  }
 });

@@ -1,4 +1,5 @@
-import { calculateBudget, type BudgetLine } from './calculator.js';
+import { calculateBudgetCents, type BudgetLine } from './calculator.js';
+import { hasIncompleteUnicode, hasUnsafeControls } from './text.js';
 
 const MAX_MONEY_CENTS = 100_000_000_000;
 const DAY_MS = 86_400_000;
@@ -74,7 +75,7 @@ export function percentageToBasisPoints(value: number, name = 'percentage'): num
 
 function requireCompleteUnicode(value: string, name: string): void {
   // In Unicode mode a valid surrogate pair is one code point, outside this range.
-  if (/[\uD800-\uDFFF]/u.test(value)) {
+  if (hasIncompleteUnicode(value)) {
     throw new RangeError(name + ' contains incomplete Unicode');
   }
 }
@@ -83,7 +84,7 @@ function requireName(value: unknown, name: string, limit: number): string {
   if (typeof value !== 'string') throw new RangeError(name + ' must be a string');
   requireCompleteUnicode(value, name);
   // Reject control characters before trimming so leading newlines are not hidden.
-  if (/[\u0000-\u001F]/.test(value)) {
+  if (hasUnsafeControls(value)) {
     throw new RangeError(name + ' contains control characters');
   }
   const result = value.trim();
@@ -91,15 +92,6 @@ function requireName(value: unknown, name: string, limit: number): string {
     throw new RangeError(name + ' is empty or too long');
   }
   return result;
-}
-
-function toCents(value: number): number {
-  if (!Number.isFinite(value) || value < 0) throw new RangeError('money value is invalid');
-  const cents = Math.round(value * 100);
-  if (!Number.isSafeInteger(cents) || cents > MAX_MONEY_CENTS) {
-    throw new RangeError('money value exceeds the supported range');
-  }
-  return cents;
 }
 
 function distributeCents(totalCents: number, weights: number[]): number[] {
@@ -172,7 +164,7 @@ export function createProposal(input: ProposalInput): Proposal {
   }
   const notes = input.notes ?? '';
   if (typeof notes !== 'string' || notes.length > 1000 ||
-      /[\u0000-\u0008\u007F\u202A-\u202E\u2066-\u2069]/u.test(notes)) {
+      hasUnsafeControls(notes, true)) {
     throw new RangeError('notes must be text up to 1000 characters');
   }
   requireCompleteUnicode(notes, 'notes');
@@ -192,7 +184,10 @@ export function createProposal(input: ProposalInput): Proposal {
     // Proposal items are serializable output: keep only the declared budget fields.
     const item = { description, hours: line.hours, hourlyRate: line.hourlyRate,
       ...(line.expenses === undefined ? {} : { expenses: line.expenses }) };
-    const totalCents = toCents(calculateBudget([item]));
+    const totalCents = calculateBudgetCents([item]);
+    if (totalCents > MAX_MONEY_CENTS) {
+      throw new RangeError('money value exceeds the supported range');
+    }
     return { ...item, totalCents };
   });
   const subtotalCents = items.reduce((sum, item) => sum + item.totalCents, 0);

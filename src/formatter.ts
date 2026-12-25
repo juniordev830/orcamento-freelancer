@@ -1,4 +1,5 @@
 import { roundMoneyToCents } from './calculator.js';
+import { hasIncompleteUnicode, hasUnsafeControls } from './text.js';
 import type { Proposal } from './proposal.js';
 
 const currency = new Intl.NumberFormat('pt-BR', {
@@ -27,11 +28,19 @@ export function moneyBRL(cents: number): string {
 
 export function markdownText(value: string): string {
   if (typeof value !== 'string') throw new TypeError('Markdown text must be a string');
+  if (hasIncompleteUnicode(value) || hasUnsafeControls(value, true)) {
+    throw new RangeError('Markdown text contains unsafe characters');
+  }
   // Escape HTML and Markdown special characters in untrusted text fields.
   const escaped = value
     .replace(/[&<>]/g, (ch) => escapedEntities[ch])
     .replace(/[\r\n\t]+/g, ' ')
-    .replace(/[\\|*_![\]]/g, '\\$&');
+    .trimStart()
+    .replace(/[\\|*_!~[\]]/g, '\\$&')
+    // The notes field occupies a whole line: stop headings, list markers,
+    // horizontal rules and indentation from creating new Markdown blocks.
+    .replace(/^[#=+-]/, '\\$&')
+    .replace(/^(\d{1,9})([.)])(?=\s|$)/, '$1\\$2');
   return escaped.replace(
     new RegExp(String.fromCharCode(96), 'g'),
     String.fromCharCode(92, 96),
@@ -61,6 +70,13 @@ export function proposalMarkdown(proposal: Proposal): string {
       moneyBRL(roundMoneyToCents(item.expenses ?? 0)),
       moneyBRL(item.totalCents) + ' |',
     ].join(' | '));
+  }
+
+  if (proposal.items.some((item) =>
+    roundMoneyToCents(item.hourlyRate) / 100 !== item.hourlyRate ||
+    roundMoneyToCents(item.expenses ?? 0) / 100 !== (item.expenses ?? 0),
+  )) {
+    lines.push('', 'Taxas e despesas são exibidas arredondadas; o total de cada item usa os valores originais antes do arredondamento.');
   }
 
   lines.push(
